@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 Task Dashboard - Jarvis</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-tertiary: #1a2234;
+            --bg-card: #151d2e;
+            --accent-primary: #6366f1;
+            --accent-secondary: #8b5cf6;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            --accent-info: #06b6d4;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #2d3748;
+            --glow-primary: rgba(99, 102, 241, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow {
+            position: fixed;
+            width: 600px; height: 600px;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow-1 {
+            top: -200px; right: -200px;
+            background: var(--accent-primary);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .bg-glow-2 {
+            bottom: -200px; left: -200px;
+            background: var(--accent-secondary);
+            animation: float 25s ease-in-out infinite reverse;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(30px, 30px); }
+        }
+
+        /* App Container */
+        .app-container {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            grid-template-rows: auto 1fr auto;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            grid-column: 1 / -1;
+            background: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 0 20px var(--glow-primary);
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-search {
+            flex: 1;
+            max-width: 400px;
+            margin: 0 40px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 24px;
+        }
+
+        .stat-item { text-align: center; }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-success);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .status-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: var(--accent-success);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-dot.offline { background: var(--accent-danger); animation: none; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            background: rgba(17, 24, 39, 0.6);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-color);
+            padding: 16px 0;
+            overflow-y: auto;
+            grid-row: 2 / -1;
+        }
+
+        .nav-section {
+            margin-bottom: 8px;
+        }
+
+        .nav-section-title {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 8px 20px;
+            margin-bottom: 4px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--accent-primary);
+            border-left-color: var(--accent-primary);
+        }
+
+        .nav-item-icon {
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-item-label {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .nav-item-badge {
+            margin-left: auto;
+            background: var(--accent-primary);
+            color: white;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .page-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px var(--glow-primary);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        /* Kanban Board */
+        .kanban-container {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            padding-bottom: 16px;
+            min-height: 500px;
+        }
+
+        .kanban-column {
+            flex: 0 0 280px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            max-height: calc(100vh - 250px);
+        }
+
+        .kanban-column-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .kanban-column-title {
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .kanban-column-count {
+            background: var(--bg-tertiary);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .kanban-column-body {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .kanban-column-body.drag-over {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .task-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px;
+            cursor: grab;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .task-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .task-card.dragging {
+            opacity: 0.5;
+            transform: rotate(3deg);
+        }
+
+        .task-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .task-priority {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .task-priority.urgent { background: var(--accent-danger); }
+        .task-priority.high { background: var(--accent-warning); }
+        .task-priority.medium { background: var(--accent-info); }
+        .task-priority.low { background: var(--text-muted); }
+
+        .task-menu {
+            opacity: 0;
+            cursor: pointer;
+            font-size: 14px;
+            transition: opacity 0.2s;
+        }
+
+        .task-card:hover .task-menu {
+            opacity: 1;
+        }
+
+        .task-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .task-description {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .task-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .task-tags {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .task-tag {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent-primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        .task-assignee {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .add-task-btn {
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            border: 1px dashed var(--border-color);
+            border-radius: 8px;
+            color: var(--text-muted);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .add-task-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        /* Task Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: var(--accent-danger);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .modal-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* Activity Feed */
+        .activity-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            transition: background 0.2s;
+        }
+
+        .activity-item:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .activity-agent {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .activity-time {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .activity-message {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .activity-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        .activity-status.online {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-success);
+        }
+
+        .activity-status.working {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent-primary);
+        }
+
+        .activity-status.idle {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--accent-warning);
+        }
+
+        /* Agent Cards */
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .agent-detail-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .agent-detail-header {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .agent-detail-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .agent-detail-info h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .agent-detail-info p {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .agent-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .agent-status-badge.online {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-success);
+        }
+
+        .agent-stats-row {
+            display: flex;
+            gap: 24px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .agent-stat-item {
+            text-align: center;
+        }
+
+        .agent-stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-primary);
+        }
+
+        .agent-stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Team Hierarchy */
+        .hierarchy-tree {
+            padding: 20px;
+        }
+
+        .hierarchy-node {
+            margin-left: 24px;
+            position: relative;
+        }
+
+        .hierarchy-node::before {
+            content: '';
+            position: absolute;
+            left: -20px;
+            top: 0;
+            height: 100%;
+            width: 1px;
+            background: var(--border-color);
+        }
+
+        .hierarchy-node::after {
+            content: '';
+            position: absolute;
+            left: -20px;
+            top: 20px;
+            width: 16px;
+            height: 1px;
+            background: var(--border-color);
+        }
+
+        .hierarchy-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .hierarchy-item:hover {
+            border-color: var(--accent-primary);
+            transform: translateX(4px);
+        }
+
+        .hierarchy-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .hierarchy-info {
+            flex: 1;
+        }
+
+        .hierarchy-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .hierarchy-role {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Schedule Cards */
+        .schedule-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .schedule-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .schedule-info {
+            flex: 1;
+        }
+
+        .schedule-task {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .schedule-timing {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .schedule-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            background: var(--bg-tertiary);
+            border-radius: 11px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: var(--accent-primary);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(18px);
+        }
+
+        /* Projects */
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .project-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.2s;
+        }
+
+        .project-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+
+        .project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .project-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .project-status {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .project-status.active {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-success);
+        }
+
+        .project-status.completed {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent-primary);
+        }
+
+        .project-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .project-description {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .project-progress {
+            margin-bottom: 12px;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .project-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Memory Panel */
+        .memory-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .memory-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .memory-section-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .memory-content {
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .memory-item {
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .memory-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .memory-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        /* Docs Panel */
+        .docs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 16px;
+        }
+
+        .docs-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .docs-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        .docs-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .docs-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .docs-description {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* System Health & Config - Reuse from existing */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 4px;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Config Panel */
+        .config-sections {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .config-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .config-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .config-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .config-item:last-child {
+            border-bottom: none;
+        }
+
+        .config-key {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .config-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-info);
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Page Sections (hidden by default) */
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        /* Footer */
+        .footer {
+            grid-column: 1 / -1;
+            background: rgba(17, 24, 39, 0.8);
+            border-top: 1px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--accent-success);
+        }
+
+        .live-indicator::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent-success);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state-text {
+            font-size: 14px;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .toast.success {
+            border-left: 3px solid var(--accent-success);
+        }
+
+        .toast.error {
+            border-left: 3px solid var(--accent-danger);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Filter Bar */
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        /* Context Menu */
+        .context-menu {
+            position: fixed;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 0;
+            min-width: 150px;
+            z-index: 1001;
+            display: none;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .context-menu.active {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 10px 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .context-menu-item:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .context-menu-item.danger {
+            color: var(--accent-danger);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">🎯</div>
+                <span class="logo-text">Task Dashboard</span>
+            </div>
+            <div class="header-search">
+                <input type="text" class="search-input" placeholder="Search tasks, agents, projects..." id="globalSearch">
+            </div>
+            <div class="header-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="taskCount">0</div>
+                    <div class="stat-label">Tasks</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="agentCount">1</div>
+                    <div class="stat-label">Agents</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="projectCount">0</div>
+                    <div class="stat-label">Projects</div>
+                </div>
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot" id="gatewayDot"></div>
+                <span id="gatewayStatus">Loading...</span>
+            </div>
+        </header>
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="nav-section">
+                <div class="nav-section-title">Main</div>
+                <div class="nav-item active" data-page="tasks">
+                    <span class="nav-item-icon">📋</span>
+                    <span class="nav-item-label">Tasks</span>
+                    <span class="nav-item-badge" id="tasksBadge">0</span>
+                </div>
+                <div class="nav-item" data-page="activity">
+                    <span class="nav-item-icon">⚡</span>
+                    <span class="nav-item-label">Live Activity</span>
+                </div>
+                <div class="nav-item" data-page="schedules">
+                    <span class="nav-item-icon">⏰</span>
+                    <span class="nav-item-label">Schedules</span>
+                    <span class="nav-item-badge" id="schedulesBadge">0</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Team</div>
+                <div class="nav-item" data-page="agents">
+                    <span class="nav-item-icon">🤖</span>
+                    <span class="nav-item-label">Agents</span>
+                </div>
+                <div class="nav-item" data-page="team">
+                    <span class="nav-item-icon">👥</span>
+                    <span class="nav-item-label">Team Hierarchy</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Management</div>
+                <div class="nav-item" data-page="projects">
+                    <span class="nav-item-icon">📁</span>
+                    <span class="nav-item-label">Projects</span>
+                </div>
+                <div class="nav-item" data-page="health">
+                    <span class="nav-item-icon">💻</span>
+                    <span class="nav-item-label">System Health</span>
+                </div>
+                <div class="nav-item" data-page="config">
+                    <span class="nav-item-icon">⚙️</span>
+                    <span class="nav-item-label">System Config</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Resources</div>
+                <div class="nav-item" data-page="memory">
+                    <span class="nav-item-icon">🧠</span>
+                    <span class="nav-item-label">Memory</span>
+                </div>
+                <div class="nav-item" data-page="docs">
+                    <span class="nav-item-icon">📚</span>
+                    <span class="nav-item-label">Docs</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Tasks Page (Kanban) -->
+            <section class="page-section active" id="page-tasks">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">📋 Task Board</h1>
+                        <p class="page-subtitle">Drag and drop tasks between columns</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="openTaskModal()">
+                        <span>+</span> Add Task
+                    </button>
+                </div>
+
+                <div class="filter-bar">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="urgent">Urgent</button>
+                    <button class="filter-btn" data-filter="high">High Priority</button>
+                    <button class="filter-btn" data-filter="medium">Medium</button>
+                    <button class="filter-btn" data-filter="low">Low</button>
+                </div>
+
+                <div class="kanban-container" id="kanbanBoard">
+                    <!-- Kanban columns will be rendered here -->
+                </div>
+            </section>
+
+            <!-- Live Activity Page -->
+            <section class="page-section" id="page-activity">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">⚡ Live Agent Activity</h1>
+                        <p class="page-subtitle">Real-time agent activity feed</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="fetchActivity()">
+                        <span>↻</span> Refresh
+                    </button>
+                </div>
+
+                <div class="activity-feed" id="activityFeed">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📡</div>
+                        <div class="empty-state-text">Loading activity feed...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Schedules Page -->
+            <section class="page-section" id="page-schedules">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">⏰ Scheduled Tasks</h1>
+                        <p class="page-subtitle">Manage cron-based task scheduling</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="openScheduleModal()">
+                        <span>+</span> Add Schedule
+                    </button>
+                </div>
+
+                <div class="schedule-list" id="scheduleList">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📅</div>
+                        <div class="empty-state-text">No scheduled tasks yet</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Agents Page -->
+            <section class="page-section" id="page-agents">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">🤖 Agent Details</h1>
+                        <p class="page-subtitle">View and manage agents</p>
+                    </div>
+                </div>
+
+                <div class="agent-grid" id="agentGrid">
+                    <!-- Agent cards will be rendered here -->
+                </div>
+            </section>
+
+            <!-- Team Hierarchy Page -->
+            <section class="page-section" id="page-team">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">👥 Team Hierarchy</h1>
+                        <p class="page-subtitle">Organizational structure visualization</p>
+                    </div>
+                </div>
+
+                <div class="hierarchy-tree" id="hierarchyTree">
+                    <!-- Hierarchy will be rendered here -->
+                </div>
+            </section>
+
+            <!-- Projects Page -->
+            <section class="page-section" id="page-projects">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">📁 Projects</h1>
+                        <p class="page-subtitle">Manage your projects</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="openProjectModal()">
+                        <span>+</span> New Project
+                    </button>
+                </div>
+
+                <div class="projects-grid" id="projectsGrid">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📂</div>
+                        <div class="empty-state-text">No projects yet. Create one to get started!</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- System Health Page -->
+            <section class="page-section" id="page-health">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">💻 System Health</h1>
+                        <p class="page-subtitle">Real-time system metrics</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="fetchHealth()">
+                        <span>↻</span> Refresh
+                    </button>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">💻</div>
+                        <div class="metric-value" id="cpuMetric">--</div>
+                        <div class="metric-label">CPU Usage</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon" style="background: linear-gradient(135deg, #10b981, #059669);">🧠</div>
+                        <div class="metric-value" id="memoryMetric">--</div>
+                        <div class="metric-label">Memory Usage</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon" style="background: linear-gradient(135deg, #06b6d4, #0891b2);">💾</div>
+                        <div class="metric-value" id="diskMetric">--</div>
+                        <div class="metric-label">Disk Usage</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706);">⏱️</div>
+                        <div class="metric-value" id="loadMetric">--</div>
+                        <div class="metric-label">System Load</div>
+                    </div>
+                </div>
+
+                <div class="panel" style="margin-top: 24px;">
+                    <div class="panel-header">
+                        <div class="panel-title">📊 Resource Details</div>
+                    </div>
+                    <div id="resourceDetails">
+                        <div class="system-card">
+                            <div class="system-header">
+                                <span class="system-name">CPU</span>
+                                <span class="system-stats"><span id="cpuDetail">--</span></span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="cpuBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="system-card">
+                            <div class="system-header">
+                                <span class="system-name">Memory</span>
+                                <span class="system-stats"><span id="memDetail">--</span></span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="memBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="system-card">
+                            <div class="system-header">
+                                <span class="system-name">Disk</span>
+                                <span class="system-stats"><span id="diskDetail">--</span></span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="diskBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- System Config Page -->
+            <section class="page-section" id="page-config">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">⚙️ System Config</h1>
+                        <p class="page-subtitle">Gateway and system configuration</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="fetchConfig()">
+                        <span>↻</span> Reload
+                    </button>
+                </div>
+
+                <div class="config-sections" id="configSections">
+                    <!-- Config will be rendered here -->
+                </div>
+            </section>
+
+            <!-- Memory Page -->
+            <section class="page-section" id="page-memory">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">🧠 Memory System</h1>
+                        <p class="page-subtitle">Access Jarvis memory and context</p>
+                    </div>
+                </div>
+
+                <div class="memory-container">
+                    <div class="memory-section">
+                        <div class="memory-section-header">
+                            🔥 Hot Rules
+                            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;">Edit</button>
+                        </div>
+                        <div class="memory-content" id="hotMemory">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">🔥</div>
+                                <div class="empty-state-text">Loading hot memory...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="memory-section">
+                        <div class="memory-section-header">
+                            📜 Context Memory
+                            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;">Edit</button>
+                        </div>
+                        <div class="memory-content" id="contextMemory">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📜</div>
+                                <div class="empty-state-text">Loading context...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Docs Page -->
+            <section class="page-section" id="page-docs">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">📚 Documentation Hub</h1>
+                        <p class="page-subtitle">User guides, API docs, and references</p>
+                    </div>
+                </div>
+
+                <div class="docs-grid">
+                    <div class="docs-card" onclick="openDoc('user-guide')">
+                        <div class="docs-icon">📖</div>
+                        <div class="docs-title">User Guide</div>
+                        <div class="docs-description">Getting started with Jarvis</div>
+                    </div>
+                    <div class="docs-card" onclick="openDoc('api-docs')">
+                        <div class="docs-icon">🔌</div>
+                        <div class="docs-title">API Documentation</div>
+                        <div class="docs-description">REST API reference</div>
+                    </div>
+                    <div class="docs-card" onclick="openDoc('agent-docs')">
+                        <div class="docs-icon">🤖</div>
+                        <div class="docs-title">Agent Guide</div>
+                        <div class="docs-description">Creating and managing agents</div>
+                    </div>
+                    <div class="docs-card" onclick="openDoc('skills')">
+                        <div class="docs-icon">🛠️</div>
+                        <div class="docs-title">Skills</div>
+                        <div class="docs-description">Built-in capabilities</div>
+                    </div>
+                    <div class="docs-card" onclick="openDoc('commands')">
+                        <div class="docs-icon">⌨️</div>
+                        <div class="docs-title">Commands</div>
+                        <div class="docs-description">Available commands reference</div>
+                    </div>
+                    <div class="docs-card" onclick="openDoc('troubleshooting')">
+                        <div class="docs-icon">🔧</div>
+                        <div class="docs-title">Troubleshooting</div>
+                        <div class="docs-description">Common issues and solutions</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div>
+                <span>🎯 Task Dashboard v1.0</span>
+                <span style="margin: 0 8px;">•</span>
+                <span id="lastUpdate">Last updated: --</span>
+            </div>
+            <div class="live-indicator">LIVE</div>
+        </footer>
+    </div>
+
+    <!-- Task Modal -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="taskModalTitle">Add New Task</h3>
+                <span class="modal-close" onclick="closeTaskModal()">×</span>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="taskId">
+                <div class="form-group">
+                    <label class="form-label">Title *</label>
+                    <input type="text" class="form-input" id="taskTitle" placeholder="Enter task title">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-textarea" id="taskDescription" placeholder="Task description"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Priority</label>
+                        <select class="form-select" id="taskPriority">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="taskStatus">
+                            <option value="backlog">Backlog</option>
+                            <option value="todo" selected>To Do</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="review">Review</option>
+                            <option value="done">Done</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Assignee</label>
+                        <input type="text" class="form-input" id="taskAssignee" placeholder="Agent or user">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Due Date</label>
+                        <input type="date" class="form-input" id="taskDueDate">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tags (comma-separated)</label>
+                    <input type="text" class="form-input" id="taskTags" placeholder="feature, bug, docs">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeTaskModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveTask()">Save Task</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Schedule Modal -->
+    <div class="modal-overlay" id="scheduleModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Add Scheduled Task</h3>
+                <span class="modal-close" onclick="closeScheduleModal()">×</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Task *</label>
+                    <select class="form-select" id="scheduleTask">
+                        <option value="">Select a task</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Schedule Type</label>
+                    <select class="form-select" id="scheduleType" onchange="toggleScheduleFields()">
+                        <option value="one_time">One Time</option>
+                        <option value="recurring">Recurring (Cron)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="oneTimeField">
+                    <label class="form-label">Execute At</label>
+                    <input type="datetime-local" class="form-input" id="scheduleExecuteAt">
+                </div>
+                <div class="form-group" id="recurringField" style="display: none;">
+                    <label class="form-label">Cron Expression</label>
+                    <input type="text" class="form-input" id="scheduleCron" placeholder="0 * * * *">
+                    <small style="color: var(--text-muted); font-size: 11px;">minute hour day month weekday</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeScheduleModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveSchedule()">Save Schedule</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Modal -->
+    <div class="modal-overlay" id="projectModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Create Project</h3>
+                <span class="modal-close" onclick="closeProjectModal()">×</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Project Name *</label>
+                    <input type="text" class="form-input" id="projectName" placeholder="Enter project name">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-textarea" id="projectDescription" placeholder="Project description"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select class="form-select" id="projectStatus">
+                        <option value="active">Active</option>
+                        <option value="planning">Planning</option>
+                        <option value="completed">Completed</option>
+                        <option value="archived">Archived</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeProjectModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveProject()">Create Project</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div class="context-menu" id="contextMenu">
+        <div class="context-menu-item" onclick="editTaskFromContext()">
+            <span>✏️</span> Edit
+        </div>
+        <div class="context-menu-item" onclick="moveTaskFromContext()">
+            <span>➡️</span> Move to...
+        </div>
+        <div class="context-menu-item danger" onclick="deleteTaskFromContext()">
+            <span>🗑️</span> Delete
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ==================== DATA STORE ====================
+        const state = {
+            tasks: [],
+            schedules: [],
+            projects: [],
+            agents: [],
+            activity: [],
+            config: {},
+            health: {},
+            memory: {
+                hot: [],
+                context: []
+            }
+        };
+
+        // Initialize with sample data
+        function initializeSampleData() {
+            state.tasks = [
+                { id: '1', title: 'Build task dashboard UI', description: 'Create the Kanban board with drag-drop functionality', status: 'in_progress', priority: 'high', assignee: 'Jarvis', tags: ['frontend', 'priority'], due_date: '2026-03-10', created_at: new Date().toISOString() },
+                { id: '2', title: 'Implement agent activity feed', description: 'Real-time streaming of agent activities', status: 'todo', priority: 'urgent', assignee: 'Jarvis', tags: ['backend', 'realtime'], due_date: '2026-03-05', created_at: new Date().toISOString() },
+                { id: '3', title: 'Add cron scheduler', description: 'Implement scheduled task execution', status: 'backlog', priority: 'medium', assignee: 'Jarvis', tags: ['scheduler'], created_at: new Date().toISOString() },
+                { id: '4', title: 'Write documentation', description: 'User guide and API docs', status: 'review', priority: 'low', assignee: 'Jarvis', tags: ['docs'], due_date: '2026-03-15', created_at: new Date().toISOString() },
+                { id: '5', title: 'Fix login bug', description: 'Users reporting login issues', status: 'done', priority: 'urgent', assignee: 'Jarvis', tags: ['bug', 'auth'], due_date: '2026-03-01', created_at: new Date().toISOString() },
+                { id: '6', title: 'Design team hierarchy', description: 'Visualize organizational structure', status: 'todo', priority: 'medium', assignee: 'Jarvis', tags: ['ui', 'team'], created_at: new Date().toISOString() },
+                { id: '7', title: 'Setup monitoring', description: 'System health monitoring dashboard', status: 'in_progress', priority: 'high', assignee: 'Jarvis', tags: ['devops', 'monitoring'], due_date: '2026-03-08', created_at: new Date().toISOString() },
+                { id: '8', title: 'Memory system access', description: 'View and edit Jarvis memory', status: 'backlog', priority: 'low', assignee: 'Jarvis', tags: ['memory', 'feature'], created_at: new Date().toISOString() }
+            ];
+
+            state.schedules = [
+                { id: '1', task_id: '1', task_title: 'Build task dashboard UI', schedule_type: 'recurring', cron: '0 9 * * *', enabled: true, last_run: '2026-03-03T08:00:00Z', next_run: '2026-03-04T09:00:00Z' },
+                { id: '2', task_id: '3', task_title: 'Add cron scheduler', schedule_type: 'one_time', execute_at: '2026-03-05T12:00:00Z', enabled: true, last_run: null, next_run: '2026-03-05T12:00:00Z' }
+            ];
+
+            state.projects = [
+                { id: '1', name: 'Task Dashboard v1', description: 'Complete task management system with Kanban', status: 'active', progress: 65, tasks: 8, completed: 5 },
+                { id: '2', name: 'Agent Monitoring', description: 'Real-time agent activity monitoring', status: 'active', progress: 40, tasks: 5, completed: 2 },
+                { id: '3', name: 'Documentation', description: 'User guides and API documentation', status: 'planning', progress: 10, tasks: 4, completed: 0 }
+            ];
+
+            state.agents = [
+                { id: '1', name: 'Jarvis', role: 'Primary Assistant', status: 'online', sessions: 1, messages: 1247, capabilities: ['reasoning', 'code', 'tools', 'memory'] },
+                { id: '2', name: 'Task-Dashboard', role: 'Sub-agent', status: 'working', sessions: 0, messages: 89, capabilities: ['tasks', 'kanban'] },
+                { id: '3', name: 'Research-Agent', role: 'Sub-agent', status: 'idle', sessions: 0, messages: 234, capabilities: ['search', 'analysis'] }
+            ];
+
+            state.activity = [
+                { id: '1', agent: 'Jarvis', action: 'Completed task: Fix login bug', status: 'online', time: '2 mins ago' },
+                { id: '2', agent: 'Task-Dashboard', action: 'Moved "Build task dashboard UI" to In Progress', status: 'working', time: '5 mins ago' },
+                { id: '3', agent: 'Jarvis', action: 'Started working on "Implement agent activity feed"', status: 'working', time: '10 mins ago' },
+                { id: '4', agent: 'Research-Agent', action: 'Completed web search for documentation', status: 'idle', time: '15 mins ago' },
+                { id: '5', agent: 'Jarvis', action: 'Created new project: Documentation', status: 'online', time: '20 mins ago' }
+            ];
+
+            state.memory.hot = [
+                { label: 'User Preferences', content: 'Kunal prefers concise responses. IST timezone. Telegram is primary channel.' },
+                { label: 'Active Context', content: 'Building Task Dashboard v1. PRD approved. Need to implement all 10 features.' },
+                { label: 'Quick Rules', content: 'No destructive commands without confirmation. Check memory before major decisions.' }
+            ];
+
+            state.memory.context = [
+                { label: 'Session', content: 'Main session with Kunal on Telegram. Currently building Task Dashboard.' },
+                { label: 'Recent', content: 'Discussed Project Dashboard requirements. Agreed on Kanban + Agent Monitoring + Scheduling.' }
+            ];
+
+            state.config = {
+                gateway: { port: 8765, bind: '127.0.0.1', auth: 'Token', status: 'Online' },
+                model: { provider: 'Ollama', name: 'minimax-m2.5:cloud', temperature: 0.7 },
+                channels: { telegram: 'Enabled', discord: 'Disabled' },
+                security: { tokenAuth: true, ipWhitelist: false }
+            };
+        }
+
+        // ==================== KANBAN BOARD
+        const kanbanColumns = [
+        { id: 'backlog', title: 'Backlog', icon: '📦' },
+            { id: 'todo', title: 'To Do', icon: '📝' },
+            { id: 'in_progress', title: 'In Progress', icon: '🔄' },
+            { id: 'review', title: 'Review', icon: '👀' },
+            { id: 'done', title: 'Done', icon: '✅' }
+        ];
+
+        let currentFilter = 'all';
+        let contextTaskId = null;
+        let draggedTaskId = null;
+
+        function renderKanban() {
+            const board = document.getElementById('kanbanBoard');
+            board.innerHTML = kanbanColumns.map(column => {
+                const tasks = state.tasks.filter(t => {
+                    if (currentFilter !== 'all' && t.priority !== currentFilter) return false;
+                    return t.status === column.id;
+                }).map(task => `
+                    <div class="task-card" draggable="true" data-id="${task.id}" oncontextmenu="showContextMenu(event, '${task.id}')">
+                        <div class="task-card-header">
+                            <div class="task-priority ${task.priority}"></div>
+                            <span class="task-menu" onclick="showContextMenu(event, '${task.id}')">⋮</span>
+                        </div>
+                        <div class="task-title">${task.title}</div>
+                        <div class="task-description">${task.description || ''}</div>
+                        <div class="task-meta">
+                            <div class="task-tags">
+                                ${(task.tags || []).slice(0, 2).map(tag => `<span class="task-tag">${tag}</span>`).join('')}
+                            </div>
+                            <div class="task-assignee">${(task.assignee || 'U').charAt(0).toUpperCase()}</div>
+                        </div>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="kanban-column" data-status="${column.id}">
+                        <div class="kanban-column-header">
+                            <div class="kanban-column-title">
+                                <span>${column.icon}</span>
+                                ${column.title}
+                            </div>
+                            <span class="kanban-column-count">${tasks.length || ''}</span>
+                        </div>
+                        <div class="kanban-column-body" ondragover="handleDragOver(event)" ondrop="handleDrop(event, '${column.id}')" ondragleave="handleDragLeave(event)">
+                            ${tasks}
+                            <button class="add-task-btn" onclick="openTaskModal('${column.id}')">+ Add Task</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Add drag event listeners
+            document.querySelectorAll('.task-card').forEach(card => {
+                card.addEventListener('dragstart', handleDragStart);
+                card.addEventListener('dragend', handleDragEnd);
+            });
+
+            // Update counts
+            document.getElementById('tasksBadge').textContent = state.tasks.length;
+            document.getElementById('taskCount').textContent = state.tasks.length;
+        }
+
+        function handleDragStart(e) {
+            draggedTaskId = e.target.dataset.id;
+            e.target.classList.add('dragging');
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            draggedTaskId = null;
+            document.querySelectorAll('.kanban-column-body').forEach(col => col.classList.remove('drag-over'));
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, status) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            
+            if (draggedTaskId) {
+                const task = state.tasks.find(t => t.id === draggedTaskId);
+                if (task && task.status !== status) {
+                    task.status = status;
+                    task.updated_at = new Date().toISOString();
+                    renderKanban();
+                    showToast('Task moved to ' + kanbanColumns.find(c => c.id === status).title, 'success');
+                }
+            }
+        }
+
+        // ==================== TASK MODAL ====================
+        function openTaskModal(presetStatus = 'todo', taskId = null) {
+            const modal = document.getElementById('taskModal');
+            const title = document.getElementById('taskModalTitle');
+            
+            if (taskId) {
+                const task = state.tasks.find(t => t.id === taskId);
+                if (task) {
+                    title.textContent = 'Edit Task';
+                    document.getElementById('taskId').value = task.id;
+                    document.getElementById('taskTitle').value = task.title;
+                    document.getElementById('taskDescription').value = task.description || '';
+                    document.getElementById('taskPriority').value = task.priority;
+                    document.getElementById('taskStatus').value = task.status;
+                    document.getElementById('taskAssignee').value = task.assignee || '';
+                    document.getElementById('taskDueDate').value = task.due_date || '';
+                    document.getElementById('taskTags').value = (task.tags || []).join(', ');
+                }
+            } else {
+                title.textContent = 'Add New Task';
+                document.getElementById('taskId').value = '';
+                document.getElementById('taskTitle').value = '';
+                document.getElementById('taskDescription').value = '';
+                document.getElementById('taskPriority').value = 'medium';
+                document.getElementById('taskStatus').value = presetStatus;
+                document.getElementById('taskAssignee').value = '';
+                document.getElementById('taskDueDate').value = '';
+                document.getElementById('taskTags').value = '';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeTaskModal() {
+            document.getElementById('taskModal').classList.remove('active');
+        }
+
+        function saveTask() {
+            const id = document.getElementById('taskId').value;
+            const title = document.getElementById('taskTitle').value.trim();
+            
+            if (!title) {
+                showToast('Please enter a task title', 'error');
+                return;
+            }
+
+            const taskData = {
+                title,
+                description: document.getElementById('taskDescription').value.trim(),
+                priority: document.getElementById('taskPriority').value,
+                status: document.getElementById('taskStatus').value,
+                assignee: document.getElementById('taskAssignee').value.trim(),
+                due_date: document.getElementById('taskDueDate').value,
+                tags: document.getElementById('taskTags').value.split(',').map(t => t.trim()).filter(t => t)
+            };
+
+            if (id) {
+                // Edit existing
+                const index = state.tasks.findIndex(t => t.id === id);
+                if (index !== -1) {
+                    state.tasks[index] = { ...state.tasks[index], ...taskData, updated_at: new Date().toISOString() };
+                    showToast('Task updated successfully', 'success');
+                }
+            } else {
+                // New task
+                const newTask = {
+                    id: Date.now().toString(),
+                    ...taskData,
+                    created_at: new Date().toISOString()
+                };
+                state.tasks.push(newTask);
+                showToast('Task created successfully', 'success');
+            }
+
+            closeTaskModal();
+            renderKanban();
+        }
+
+        // ==================== CONTEXT MENU ====================
+        function showContextMenu(e, taskId) {
+            e.preventDefault();
+            contextTaskId = taskId;
+            
+            const menu = document.getElementById('contextMenu');
+            menu.style.left = e.pageX + 'px';
+            menu.style.top = e.pageY + 'px';
+            menu.classList.add('active');
+
+            document.addEventListener('click', hideContextMenu);
+        }
+
+        function hideContextMenu() {
+            document.getElementById('contextMenu').classList.remove('active');
+            document.removeEventListener('click', hideContextMenu);
+        }
+
+        function editTaskFromContext() {
+            if (contextTaskId) {
+                openTaskModal('todo', contextTaskId);
+            }
+            hideContextMenu();
+        }
+
+        function moveTaskFromContext() {
+            // Could open a sub-menu to pick status
+            showToast('Drag and drop to move task', 'success');
+            hideContextMenu();
+        }
+
+        function deleteTaskFromContext() {
+            if (contextTaskId && confirm('Delete this task?')) {
+                state.tasks = state.tasks.filter(t => t.id !== contextTaskId);
+                renderKanban();
+                showToast('Task deleted', 'success');
+            }
+            hideContextMenu();
+        }
+
+        // ==================== ACTIVITY FEED ====================
+        function renderActivity() {
+            const feed = document.getElementById('activityFeed');
+            
+            if (state.activity.length === 0) {
+                feed.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📡</div>
+                        <div class="empty-state-text">No activity yet</div>
+                    </div>
+                `;
+                return;
+            }
+
+            feed.innerHTML = state.activity.map(item => `
+                <div class="activity-item">
+                    <div class="activity-avatar">${item.agent.charAt(0)}</div>
+                    <div class="activity-content">
+                        <div class="activity-header">
+                            <span class="activity-agent">${item.agent}</span>
+                            <span class="activity-time">${item.time}</span>
+                        </div>
+                        <div class="activity-message">${item.action}</div>
+                        <span class="activity-status ${item.status}">${item.status}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function fetchActivity() {
+            renderActivity();
+            showToast('Activity feed refreshed', 'success');
+        }
+
+        // ==================== SCHEDULES ====================
+        function renderSchedules() {
+            const list = document.getElementById('scheduleList');
+            
+            if (state.schedules.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📅</div>
+                        <div class="empty-state-text">No scheduled tasks yet</div>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = state.schedules.map(schedule => `
+                <div class="schedule-card">
+                    <div class="schedule-info">
+                        <div class="schedule-task">${schedule.task_title}</div>
+                        <div class="schedule-timing">
+                            ${schedule.schedule_type === 'recurring' 
+                                ? `⏰ ${schedule.cron}` 
+                                : `📅 ${new Date(schedule.execute_at).toLocaleString()}`}
+                        </div>
+                    </div>
+                    <div class="schedule-status">
+                        <span style="font-size: 11px; color: var(--text-muted);">
+                            Next: ${schedule.next_run ? new Date(schedule.next_run).toLocaleString() : 'N/A'}
+                        </span>
+                        <div class="toggle-switch ${schedule.enabled ? 'active' : ''}" 
+                             onclick="toggleSchedule('${schedule.id}')"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('schedulesBadge').textContent = state.schedules.length;
+        }
+
+        function toggleSchedule(id) {
+            const schedule = state.schedules.find(s => s.id === id);
+            if (schedule) {
+                schedule.enabled = !schedule.enabled;
+                renderSchedules();
+            }
+        }
+
+        function openScheduleModal() {
+            const select = document.getElementById('scheduleTask');
+            select.innerHTML = '<option value="">Select a task</option>' + 
+                state.tasks.map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+            
+            document.getElementById('scheduleModal').classList.add('active');
+        }
+
+        function closeScheduleModal() {
+            document.getElementById('scheduleModal').classList.remove('active');
+        }
+
+        function toggleScheduleFields() {
+            const type = document.getElementById('scheduleType').value;
+            document.getElementById('oneTimeField').style.display = type === 'one_time' ? 'block' : 'none';
+            document.getElementById('recurringField').style.display = type === 'recurring' ? 'block' : 'none';
+        }
+
+        function saveSchedule() {
+            const taskId = document.getElementById('scheduleTask').value;
+            if (!taskId) {
+                showToast('Please select a task', 'error');
+                return;
+            }
+
+            const task = state.tasks.find(t => t.id === taskId);
+            const newSchedule = {
+                id: Date.now().toString(),
+                task_id: taskId,
+                task_title: task.title,
+                schedule_type: document.getElementById('scheduleType').value,
+                cron: document.getElementById('scheduleCron').value,
+                execute_at: document.getElementById('scheduleExecuteAt').value,
+                enabled: true,
+                last_run: null,
+                next_run: document.getElementById('scheduleType').value === 'recurring' 
+                    ? new Date().toISOString() 
+                    : document.getElementById('scheduleExecuteAt').value
+            };
+
+            state.schedules.push(newSchedule);
+            closeScheduleModal();
+            renderSchedules();
+            showToast('Schedule created', 'success');
+        }
+
+        // ==================== AGENTS ====================
+        function renderAgents() {
+            const grid = document.getElementById('agentGrid');
+            
+            grid.innerHTML = state.agents.map(agent => `
+                <div class="agent-detail-card">
+                    <div class="agent-detail-header">
+                        <div class="agent-detail-avatar">${agent.name.charAt(0)}</div>
+                        <div class="agent-detail-info">
+                            <h3>${agent.name}</h3>
+                            <p>${agent.role}</p>
+                            <span class="agent-status-badge ${agent.status}">${agent.status}</span>
+                        </div>
+                    </div>
+                    <div class="agent-stats-row">
+                        <div class="agent-stat-item">
+                            <div class="agent-stat-value">${agent.sessions}</div>
+                            <div class="agent-stat-label">Sessions</div>
+                        </div>
+                        <div class="agent-stat-item">
+                            <div class="agent-stat-value">${agent.messages}</div>
+                            <div class="agent-stat-label">Messages</div>
+                        </div>
+                        <div class="agent-stat-item">
+                            <div class="agent-stat-value">${agent.capabilities.length}</div>
+                            <div class="agent-stat-label">Capabilities</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('agentCount').textContent = state.agents.length;
+        }
+
+        // ==================== TEAM HIERARCHY ====================
+        function renderHierarchy() {
+            const tree = document.getElementById('hierarchyTree');
+            
+            tree.innerHTML = `
+                <div class="hierarchy-item">
+                    <div class="hierarchy-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">🚀</div>
+                    <div class="hierarchy-info">
+                        <div class="hierarchy-name">Kunal (Owner)</div>
+                        <div class="hierarchy-role">System Owner</div>
+                    </div>
+                </div>
+                <div class="hierarchy-node">
+                    <div class="hierarchy-item">
+                        <div class="hierarchy-icon" style="background: linear-gradient(135deg, #10b981, #059669);">🤖</div>
+                        <div class="hierarchy-info">
+                            <div class="hierarchy-name">Jarvis</div>
+                            <div class="hierarchy-role">Primary Assistant</div>
+                        </div>
+                    </div>
+                    <div class="hierarchy-node">
+                        ${state.agents.filter(a => a.id !== '1').map(agent => `
+                            <div class="hierarchy-item">
+                                <div class="hierarchy-icon" style="background: linear-gradient(135deg, #06b6d4, #0891b2);">🔧</div>
+                                <div class="hierarchy-info">
+                                    <div class="hierarchy-name">${agent.name}</div>
+                                    <div class="hierarchy-role">${agent.role}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== PROJECTS ====================
+        function renderProjects() {
+            const grid = document.getElementById('projectsGrid');
+            
+            if (state.projects.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📂</div>
+                        <div class="empty-state-text">No projects yet. Create one to get started!</div>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = state.projects.map(project => `
+                <div class="project-card">
+                    <div class="project-header">
+                        <div class="project-icon">📁</div>
+                        <span class="project-status ${project.status}">${project.status}</span>
+                    </div>
+                    <div class="project-name">${project.name}</div>
+                    <div class="project-description">${project.description}</div>
+                    <div class="project-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${project.progress}%"></div>
+                        </div>
+                    </div>
+                    <div class="project-meta">
+                        <span>${project.tasks} tasks</span>
+                        <span>${project.completed} completed</span>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('projectCount').textContent = state.projects.length;
+        }
+
+        function openProjectModal() {
+            document.getElementById('projectModal').classList.add('active');
+        }
+
+        function closeProjectModal() {
+            document.getElementById('projectModal').classList.remove('active');
+        }
+
+        function saveProject() {
+            const name = document.getElementById('projectName').value.trim();
+            if (!name) {
+                showToast('Please enter a project name', 'error');
+                return;
+            }
+
+            const newProject = {
+                id: Date.now().toString(),
+                name,
+                description: document.getElementById('projectDescription').value.trim(),
+                status: document.getElementById('projectStatus').value,
+                progress: 0,
+                tasks: 0,
+                completed: 0
+            };
+
+            state.projects.push(newProject);
+            closeProjectModal();
+            renderProjects();
+            showToast('Project created', 'success');
+        }
+
+        // ==================== SYSTEM HEALTH ====================
+        function fetchHealth() {
+            // Simulate health data
+            state.health = {
+                cpu: Math.floor(Math.random() * 40) + 20,
+                memory: Math.floor(Math.random() * 30) + 40,
+                disk: 45,
+                load: (Math.random() * 2 + 0.5).toFixed(2)
+            };
+
+            document.getElementById('cpuMetric').textContent = state.health.cpu + '%';
+            document.getElementById('memoryMetric').textContent = state.health.memory + '%';
+            document.getElementById('diskMetric').textContent = state.health.disk + '%';
+            document.getElementById('loadMetric').textContent = state.health.load;
+
+            document.getElementById('cpuDetail').textContent = state.health.cpu + '%';
+            document.getElementById('memDetail').textContent = state.health.memory + '%';
+            document.getElementById('diskDetail').textContent = state.health.disk + '%';
+
+            document.getElementById('cpuBar').style.width = state.health.cpu + '%';
+            document.getElementById('memBar').style.width = state.health.memory + '%';
+            document.getElementById('diskBar').style.width = state.health.disk + '%';
+
+            showToast('Health data refreshed', 'success');
+        }
+
+        // ==================== CONFIG ====================
+        function fetchConfig() {
+            const sections = document.getElementById('configSections');
+            
+            let html = '';
+            
+            // Gateway
+            html += `
+                <div class="config-card">
+                    <div class="config-header">
+                        <span class="config-title">🔗 Gateway</span>
+                    </div>
+                    ${Object.entries(state.config.gateway).map(([key, value]) => `
+                        <div class="config-item">
+                            <span class="config-key">${key}</span>
+                            <span class="config-value">${value}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            // Model
+            html += `
+                <div class="config-card">
+                    <div class="config-header">
+                        <span class="config-title">🤖 Model</span>
+                    </div>
+                    ${Object.entries(state.config.model).map(([key, value]) => `
+                        <div class="config-item">
+                            <span class="config-key">${key}</span>
+                            <span class="config-value">${value}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            // Channels
+            html += `
+                <div class="config-card">
+                    <div class="config-header">
+                        <span class="config-title">💬 Channels</span>
+                    </div>
+                    ${Object.entries(state.config.channels).map(([key, value]) => `
+                        <div class="config-item">
+                            <span class="config-key">${key}</span>
+                            <span class="config-value">${value}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            // Security
+            html += `
+                <div class="config-card">
+                    <div class="config-header">
+                        <span class="config-title">🔒 Security</span>
+                    </div>
+                    ${Object.entries(state.config.security).map(([key, value]) => `
+                        <div class="config-item">
+                            <span class="config-key">${key}</span>
+                            <span class="config-value">${value}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            sections.innerHTML = html;
+        }
+
+        // ==================== MEMORY ====================
+        function renderMemory() {
+            // Hot memory
+            const hotContainer = document.getElementById('hotMemory');
+            hotContainer.innerHTML = state.memory.hot.map(item => `
+                <div class="memory-item">
+                    <div class="memory-label">${item.label}</div>
+                    <div>${item.content}</div>
+                </div>
+            `).join('');
+
+            // Context memory
+            const contextContainer = document.getElementById('contextMemory');
+            contextContainer.innerHTML = state.memory.context.map(item => `
+                <div class="memory-item">
+                    <div class="memory-label">${item.label}</div>
+                    <div>${item.content}</div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== DOCS ====================
+        function openDoc(docId) {
+            showToast(`Opening ${docId}...`, 'success');
+        }
+
+        // ==================== NAVIGATION ====================
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const page = item.dataset.page;
+                
+                // Update active nav
+                document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+
+                // Show page
+                document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+                document.getElementById('page-' + page).classList.add('active');
+
+                // Load page-specific data
+                if (page === 'health') fetchHealth();
+                if (page === 'config') fetchConfig();
+                if (page === 'memory') renderMemory();
+            });
+        });
+
+        // ==================== FILTERS ====================
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                renderKanban();
+            });
+        });
+
+        // ==================== TOAST ====================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span>${type === 'success' ? '✓' : '✗'}</span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==================== SEARCH ====================
+        document.getElementById('globalSearch').addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            if (query.length < 2) {
+                renderKanban();
+                return;
+            }
+
+            const filtered = state.tasks.filter(t => 
+                t.title.toLowerCase().includes(query) || 
+                (t.description && t.description.toLowerCase().includes(query)) ||
+                (t.tags && t.tags.some(tag => tag.toLowerCase().includes(query)))
+            );
+            
+            // Quick filter display
+            const board = document.getElementById('kanbanBoard');
+            board.querySelectorAll('.task-card').forEach(card => {
+                const id = card.dataset.id;
+                card.style.display = filtered.some(t => t.id === id) ? 'block' : 'none';
+            });
+        });
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            initializeSampleData();
+            
+            // Render all views
+            renderKanban();
+            renderActivity();
+            renderSchedules();
+            renderAgents();
+            renderHierarchy();
+            renderProjects();
+            fetchHealth();
+            fetchConfig();
+            renderMemory();
+
+            // Gateway status (simulated)
+            document.getElementById('gatewayDot').className = 'status-dot';
+            document.getElementById('gatewayStatus').textContent = 'Gateway Online';
+
+            // Update timestamp
+            document.getElementById('lastUpdate').textContent = 'Last updated: ' + new Date().toLocaleTimeString();
+        }
+
+        init();
+    </script>
+</body>
+</html>
